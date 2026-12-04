@@ -1,0 +1,18 @@
+# Built output
+dist/
+
+# macOS
+.DS_Store
+__MACOSX/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Local test scratch
+*.log

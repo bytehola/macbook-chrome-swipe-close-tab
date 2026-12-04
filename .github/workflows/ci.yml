@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Gesture logic
+        run: node test/logic-test.mjs
+
+      - name: Settings panel
+        run: node test/options-test.mjs
+
+      - name: Package and validate
+        run: sh scripts/package.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-package
+          path: dist/swipe-forward-to-close.zip
+          if-no-files-found: error

@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "Swipe Forward to Close",
+  "short_name": "Forward to Close",
+  "version": "2.4.0",
+  "description": "在 macOS Chrome 中双指左滑前进；滑到头时再滑够一段距离，关闭当前标签页。",
+  "minimum_chrome_version": "102",
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false,
+      "css": [
+        "indicator.css"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "Swipe Forward to Close",
+    "default_popup": "options.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

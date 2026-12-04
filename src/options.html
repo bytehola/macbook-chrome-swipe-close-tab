@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swipe Forward to Close</title>
+  <style>
+    /* Design tokens.
+     *
+     * Values follow Apple's semantic colors rather than fixed hexes, so light,
+     * dark and Increase Contrast all resolve from one set of names. Type sizes
+     * sit on the macOS scale: body 13px with a 10px floor, secondary text at
+     * 11px. Contrast was measured, not estimated (see README).
+     */
+    :root {
+      color-scheme: light dark;
+
+      /* Surfaces */
+      --bg: #f2f2f7;              /* macOS windowBackgroundColor */
+      --card: #ffffff;            /* controlBackgroundColor */
+      --inset: #f2f2f7;           /* quaternary label background */
+
+      /* Content */
+      --label: #000000;           /* labelColor */
+      --label-2: #6e6e73;         /* secondaryLabelColor   5.07:1 on card */
+      --separator: rgba(60, 60, 67, .18);
+
+      /* Accent — used to fill controls only. As small text on white it reaches
+         just 4.02:1, below the 4.5:1 floor, so it never colours a label. */
+      --accent: #007aff;
+      --accent-pressed: #0063d1;
+      --on-accent: #ffffff;
+      --accent-soft: rgba(0, 122, 255, .10);
+
+      --field: #ffffff;
+      --field-border: rgba(60, 60, 67, .22);
+      --hover: rgba(0, 0, 0, .04);
+
+      --radius-card: 10px;
+      --radius-control: 6px;
+      --row-h: 44px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;            /* macOS dark windowBackgroundColor */
+        --card: #2c2c2e;          /* dark controlBackgroundColor */
+        --inset: #1c1c1e;
+        --label: #ffffff;         /* 13.94:1 on card */
+        --label-2: #98989d;       /* 4.85:1 on card */
+        --separator: rgba(255, 255, 255, .13);
+        --accent: #0a84ff;
+        --accent-pressed: #409cff;
+        --on-accent: #ffffff;
+        --accent-soft: rgba(10, 132, 255, .16);
+        --field: #3a3a3c;
+        --field-border: rgba(255, 255, 255, .16);
+        --hover: rgba(255, 255, 255, .06);
+      }
+    }
+
+    /* Increase Contrast: strengthen text and separators rather than tinting. */
+    @media (prefers-contrast: more) {
+      :root {
+        --label-2: #3c3c43;
+        --separator: rgba(0, 0, 0, .35);
+        --field-border: rgba(0, 0, 0, .45);
+      }
+    }
+    @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+      :root {
+        --label-2: #d0d0d4;
+        --separator: rgba(255, 255, 255, .32);
+        --field-border: rgba(255, 255, 255, .38);
+      }
+    }
+
+    /* Reduced motion: no cross-fades anywhere. */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0s !important;
+        animation-duration: 0s !important;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      width: 392px;
+      max-width: 100%;
+      margin: 0;
+      padding: 16px 16px 12px;
+      background: var(--bg);
+      color: var(--label);
+      font: 13px/1.46 -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- header ---------- */
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 2px;
+      margin-bottom: 12px;
+    }
+    /* Neutral, not accent: the accent is reserved for interactive controls so
+       it keeps meaning "you can act on this". */
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--label);
+      color: var(--bg);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1;
+      flex: none;
+    }
+    h1 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -.005em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--label-2);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    /* ---------- preview ---------- */
+
+    .preview {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 12px 13px;
+      margin-bottom: 12px;
+      border-radius: var(--radius-card);
+      background: var(--card);
+    }
+    .dial {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      flex: none;
+      display: grid;
+      place-items: center;
+    }
+    .dial svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .dial .track {
+      fill: none;
+      stroke: var(--separator);
+      stroke-width: 3.5;
+    }
+    .dial .fill {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset .3s ease;
+    }
+    .dial .face {
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--label);
+    }
+    .preview-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .preview-line {
+      font-size: 12px;
+      color: var(--label);
+    }
+    .preview-line b {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    .preview-line span { color: var(--label-2); }
+    .preview-hint {
+      color: var(--label-2);
+      font-size: 11px;
+    }
+
+    /* ---------- grouped cards ---------- */
+
+    .card {
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      margin-bottom: 12px;
+      background: var(--card);
+    }
+    .card-title {
+      margin: 0;
+      padding: 9px 13px 7px;
+      color: var(--label-2);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .02em;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: var(--row-h);
+      padding: 8px 13px;
+    }
+    .row + .row,
+    .row + .toggle,
+    .toggle + .row {
+      border-top: 1px solid var(--separator);
+    }
+    .row-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .row-info strong { font-weight: 400; }
+    .hint {
+      color: var(--label-2);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    /* ---------- stepper: value field flanked by − and + ---------- */
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      flex: none;
+      border: 1px solid var(--field-border);
+      border-radius: var(--radius-control);
+      background: var(--field);
+      overflow: hidden;
+    }
+    .stepper button {
+      width: 26px;
+      height: 24px;
+      border: 0;
+      background: transparent;
+      color: var(--label);
+      font: inherit;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color .1s ease;
+    }
+    .stepper button:hover { background: var(--hover); }
+    .stepper button:active { background: var(--accent-soft); }
+    .stepper button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+    .stepper input {
+      width: 48px;
+      height: 24px;
+      padding: 0;
+      border: 0;
+      border-left: 1px solid var(--field-border);
+      border-right: 1px solid var(--field-border);
+      background: transparent;
+      color: var(--label);
+      font: inherit;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+    .stepper input::-webkit-outer-spin-button,
+    .stepper input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .stepper input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+    .stepper .unit {
+      padding: 0 7px;
+      color: var(--label-2);
+      font-size: 11px;
+      user-select: none;
+    }
+
+    /* ---------- switches ---------- */
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: var(--row-h);
+      padding: 8px 13px;
+      cursor: pointer;
+    }
+    .toggle:hover { background: var(--hover); }
+    .toggle-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      flex: 1;
+    }
+    .toggle-text strong { font-weight: 400; }
+
+    /* A macOS switch drawn from a checkbox so no scripting is needed to show
+       state: the knob position and the fill both change. */
+    .toggle input[type=checkbox] {
+      position: relative;
+      flex: none;
+      width: 32px;
+      height: 19px;
+      margin: 0;
+      border-radius: 10px;
+      background: var(--separator);
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      transition: background-color .15s ease;
+      order: 2;
+    }
+    .toggle input[type=checkbox]::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .28);
+      transition: transform .15s ease;
+    }
+    .toggle input[type=checkbox]:checked {
+      background: var(--accent);
+    }
+    .toggle input[type=checkbox]:checked::after {
+      transform: translateX(13px);
+    }
+    .toggle input[type=checkbox]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ---------- footer ---------- */
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 22px;
+      padding: 0 2px;
+      color: var(--label-2);
+      font-size: 11px;
+    }
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .link-button {
+      padding: 2px 0;
+      border: 0;
+      background: none;
+      color: var(--label);
+      font: inherit;
+      font-size: 11px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .link-button:hover { color: var(--label-2); }
+    .link-button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+    #status {
+      color: var(--label-2);
+      opacity: 0;
+      transition: opacity .18s ease;
+    }
+    #status.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="mark" aria-hidden="true">←</div>
+    <div>
+      <h1>左滑前进 · 到头关标签</h1>
+      <p class="subtitle">滑满距离即关闭，停手或回拉即取消</p>
+    </div>
+  </header>
+
+  <div class="preview">
+    <div class="dial" aria-hidden="true">
+      <svg viewBox="0 0 56 56">
+        <circle class="track" cx="28" cy="28" r="23"></circle>
+        <circle class="fill" id="dialFill" cx="28" cy="28" r="23"></circle>
+      </svg>
+      <span class="face" id="dialFace">200</span>
+    </div>
+    <div class="preview-text">
+      <div class="preview-line">
+        滑满 <b id="sumDistance">200</b> <span>px 关闭</span>
+      </div>
+      <div class="preview-line">
+        <span>停手 / 回拉</span> <b>取消</b>
+      </div>
+      <div class="preview-hint">圈满就关闭，没有等待</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="card-title">触发</p>
+    <div class="row">
+      <div class="row-info">
+        <strong>滑动距离</strong>
+        <span class="hint" id="hintDistance"></span>
+      </div>
+      <div class="stepper">
+        <button type="button" data-step="triggerDistance:-10" aria-label="减少滑动距离">−</button>
+        <input type="number" id="triggerDistance" min="20" max="400" step="10" inputmode="numeric" value="200">
+        <button type="button" data-step="triggerDistance:10" aria-label="增加滑动距离">+</button>
+        <span class="unit">px</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="card-title">指示器</p>
+    <div class="row">
+      <div class="row-info">
+        <strong>大小</strong>
+        <span class="hint" id="hintSize"></span>
+      </div>
+      <div class="stepper">
+        <button type="button" data-step="indicatorSize:-4" aria-label="减小元素">−</button>
+        <input type="number" id="indicatorSize" min="28" max="72" step="4" inputmode="numeric" value="40">
+        <button type="button" data-step="indicatorSize:4" aria-label="增大元素">+</button>
+        <span class="unit">px</span>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-info">
+        <strong>透明度</strong>
+        <span class="hint" id="hintOpacity"></span>
+      </div>
+      <div class="stepper">
+        <button type="button" data-step="indicatorOpacity:-5" aria-label="降低透明度">−</button>
+        <input type="number" id="indicatorOpacity" min="20" max="100" step="5" inputmode="numeric" value="50">
+        <button type="button" data-step="indicatorOpacity:5" aria-label="提高透明度">+</button>
+        <span class="unit">%</span>
+      </div>
+    </div>
+    <label class="toggle">
+      <span class="toggle-text">
+        <strong>显示数字进度</strong>
+        <span class="hint">关闭后只保留圆环。</span>
+      </span>
+      <input type="checkbox" id="showProgress">
+    </label>
+  </div>
+
+  <div class="card">
+    <p class="card-title">行为</p>
+    <label class="toggle">
+      <span class="toggle-text">
+        <strong>启用</strong>
+        <span class="hint">关闭后完全不影响原生滑动。</span>
+      </span>
+      <input type="checkbox" id="enabled">
+    </label>
+    <label class="toggle">
+      <span class="toggle-text">
+        <strong>显示指示器</strong>
+        <span class="hint">在屏幕边缘显示进度圈。</span>
+      </span>
+      <input type="checkbox" id="showIndicator">
+    </label>
+    <label class="toggle">
+      <span class="toggle-text">
+        <strong>反转滑动方向</strong>
+        <span class="hint">默认「左滑 = 前进」；方向相反时打开。</span>
+      </span>
+      <input type="checkbox" id="invertDirection">
+    </label>
+  </div>
+
+  <div class="card">
+    <p class="card-title">保护</p>
+    <label class="toggle">
+      <span class="toggle-text">
+        <strong>保护固定标签页</strong>
+        <span class="hint">固定的标签页不会被滑动关闭。</span>
+      </span>
+      <input type="checkbox" id="protectPinned">
+    </label>
+    <label class="toggle">
+      <span class="toggle-text">
+        <strong>保留窗口最后一个标签页</strong>
+        <span class="hint">避免一次滑动关掉整个窗口。</span>
+      </span>
+      <input type="checkbox" id="keepLastTab">
+    </label>
+  </div>
+
+  <footer>
+    <span>v2.4.0</span>
+    <div class="footer-actions">
+      <button type="button" class="link-button" id="reset">恢复默认</button>
+      <span id="status" role="status">已保存</span>
+    </div>
+  </footer>
+
+  <script src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+/* Indicator styles.
+ *
+ * Injected through the manifest (content_scripts.css) rather than a <style>
+ * block inside a shadow root. Styles placed in a page's DOM are subject to the
+ * page's style-src CSP, so a strict policy would silently drop them; a
+ * manifest-injected sheet is applied by the browser and is not affected.
+ *
+ * Without a shadow root the ruleset must isolate itself: `all: initial` on the
+ * host blocks inherited properties, and every declaration that matters is
+ * marked !important so page rules cannot win on specificity.
+ */
+
+.sfc-indicator-host {
+  all: initial !important;
+  position: fixed !important;
+  top: 50% !important;
+  z-index: 2147483647 !important;
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  pointer-events: none !important;
+  /* `all: initial !important` above also resets opacity, and at !important
+     weight it beats a plain declaration. Every property that matters has to
+     carry !important or it is silently discarded. */
+  opacity: 0 !important;
+  visibility: hidden !important;
+  /* Set from content.js so one slider controls the whole indicator. */
+  --sfc-opacity: .5;
+  transform: translateY(-50%) !important;
+  /* Asymmetric by design: appear immediately so the ring tracks the fingers,
+     then fade out gradually once the gesture ends. */
+  transition: opacity .5s ease, visibility 0s linear .5s !important;
+}
+
+.sfc-indicator-host[data-visible="true"] {
+  opacity: var(--sfc-opacity) !important;
+  visibility: visible !important;
+  transition: opacity 0s linear, visibility 0s linear !important;
+}
+
+.sfc-indicator-host[data-side="right"] {
+  right: 14px !important;
+  left: auto !important;
+}
+
+.sfc-indicator-host[data-side="left"] {
+  left: 14px !important;
+  right: auto !important;
+}
+
+.sfc-indicator-host,
+.sfc-indicator-host * {
+  box-sizing: border-box !important;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", system-ui, sans-serif !important;
+}
+
+.sfc-indicator-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.sfc-pill {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  width: var(--sfc-size, 40px) !important;
+  height: var(--sfc-size, 40px) !important;
+  border-radius: 50% !important;
+  background: rgba(24, 26, 30, .88) !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .3) !important;
+}
+
+.sfc-ring {
+  position: absolute !important;
+  inset: 0 !important;
+  width: var(--sfc-size, 40px) !important;
+  height: var(--sfc-size, 40px) !important;
+  transform: rotate(-90deg) !important;
+}
+
+.sfc-ring-track {
+  fill: none !important;
+  stroke: rgba(255, 255, 255, .16) !important;
+  stroke-width: 2.5 !important;
+}
+
+.sfc-ring-fill {
+  fill: none !important;
+  stroke: #ffffff !important;
+  stroke-width: 2.5 !important;
+  stroke-linecap: round !important;
+}
+
+.sfc-indicator-host[data-phase="blocked"] .sfc-ring-fill {
+  stroke: #ff9a9a !important;
+}
+
+.sfc-glyph {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  color: #ffffff !important;
+  transform: translateY(-1px) !important;
+}
+
+/* The progress label is optional; the reason shown on a refused close is not,
+   so it overrides this via the blocked phase below. */
+.sfc-indicator-host[data-show-progress="false"]:not([data-phase="blocked"]) .sfc-label {
+  display: none !important;
+}
+
+.sfc-label {
+  padding: 1px 7px !important;
+  border-radius: 999px !important;
+  background: rgba(24, 26, 30, .82) !important;
+  font-size: 10.5px !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: .01em !important;
+  white-space: nowrap !important;
+  color: #ffffff !important;
+}
+
+/* The close was refused (pinned tab, last tab, or disabled). */
+.sfc-indicator-host[data-phase="blocked"] .sfc-pill {
+  background: rgba(120, 120, 128, .9) !important;
+}
+
+.sfc-indicator-host[data-phase="blocked"] .sfc-label {
+  color: #ffd9d9 !important;
+}
