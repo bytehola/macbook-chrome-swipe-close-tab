@@ -4,6 +4,7 @@
 // controls the way a user would: type into a field, click a stepper, flip a
 // toggle, press reset. This layer was previously untested, which is how a
 // missing LIMITS entry could leave the +/- buttons silently dead.
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import vm from "node:vm";
@@ -329,6 +330,28 @@ async function main() {
     assert(fromContent === 50, `content.js default should be 50, got ${fromContent}`);
     assert(fromMarkup === 50, `markup value should be 50, got ${fromMarkup}`);
     assert(fromCss === 50, `CSS fallback should be 0.5, got ${fromCss / 100}`);
+  });
+
+  await test("the manifest key yields a stable extension id", async () => {
+    // The whole point of shipping a `key` is that the ID never changes, so the
+    // manifest must carry one and Chrome's derivation must reproduce it.
+    const manifest = JSON.parse(
+      await readFile(path.join(ROOT, "src", "manifest.json"), "utf8")
+    );
+    assert(typeof manifest.key === "string" && manifest.key.length > 0,
+      "manifest has no key field");
+
+    const der = Buffer.from(manifest.key, "base64");
+    assert(der.length > 0, "key is not valid base64");
+
+    const digest = createHash("sha256").update(der).digest("hex").slice(0, 32);
+    const id = [...digest]
+      .map((nibble) => String.fromCharCode(97 + parseInt(nibble, 16)))
+      .join("");
+    assert(
+      id === "mcfgligidjhfjengblpjdaigeaedmcmo",
+      `derived id ${id} does not match the documented one`
+    );
   });
 
   const failed = results.filter((item) => !item.ok);

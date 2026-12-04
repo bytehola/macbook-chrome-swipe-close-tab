@@ -44,7 +44,7 @@ macOS **不会**向网页报告手指何时抬起。手指停在触控板上不�
 这是一个未打包扩展，需要手动加载（Chrome 应用商店里没有发布）。
 
 ```bash
-git clone https://github.com/<your-name>/swipe-forward-to-close.git
+git clone https://github.com/bytehola/swipe-forward-to-close.git
 cd swipe-forward-to-close
 ```
 
@@ -109,6 +109,40 @@ wheel 事件（passive）
 **可见性用 CSS 变量驱动。** 尺寸、透明度通过自定义属性下发，改设置时直接重绘已存在的元素，无需刷新页面。
 
 **样式经 manifest 注入。** 放在 shadow root 里的 `<style>` 仍受页面 `style-src` CSP 约束，严格策略下会被静默丢弃；manifest 的 `content_scripts.css` 由浏览器应用，不受影响。
+
+## 固定的扩展 ID
+
+`manifest.json` 里内嵌了公钥 `key`，因此本扩展的 ID 永久固定为：
+
+```
+mcfgligidjhfjengblpjdaigeaedmcmo
+```
+
+这带来三个实际好处：
+
+- 重新加载、换机器、更新版本，ID 不变，`chrome.storage.sync` 里的设置不会丢
+- 任何引用该 ID 的外部配置（例如企业策略、导航白名单、书签式安装链接）不会失效
+- 分发给别人时，每个人装出来的是同一个扩展，而不是各自随机的 ID
+
+ID 由公钥 SHA-256 的前 16 字节推导，公钥不变则 ID 不变。
+
+### 私钥
+
+与 `key` 配对的私钥**不在仓库里**，也不会被提交（`.gitignore` 已排除 `.keys/` 与 `*.pem`）。
+
+- 私钥用于给 `.crx` 签名。只分发未打包目录（加载已解压的扩展）时用不到它
+- 如果需要发布 `.crx`，必须用同一把私钥签名，否则 ID 会变
+- 私钥丢失的后果：无法再产出同 ID 的更新包。需要重新生成密钥对并改 ID
+- **私钥一旦泄露，任何人都能伪造一个同 ID 的扩展覆盖安装**。把它当作密码对待，不要放进 CI 变量以外的任何地方
+
+重新生成密钥对：
+
+```bash
+mkdir -p .keys && chmod 700 .keys
+openssl genrsa -out .keys/extension-key.pem 2048
+openssl rsa -in .keys/extension-key.pem -pubout -form DER -out .keys/public-key.der
+python3 scripts/embed_key.py    # 写入 manifest 并打印新的 ID
+```
 
 ## 开发
 

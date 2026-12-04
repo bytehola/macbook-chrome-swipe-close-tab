@@ -16,3 +16,7 @@ npm-debug.log*
 
 # Local test scratch
 *.log
+
+# Signing keys — must never be committed
+.keys/
+*.pem

@@ -2,6 +2,7 @@
   "manifest_version": 3,
   "name": "Swipe Forward to Close",
   "short_name": "Forward to Close",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzUAJio+l8UFsh4EDWcEraEYU0KOwNllvL4c8H6vVFIRpNOfk5w9QJJxgYRuvVkTbyPg6bQ8I0QD3jZF/H1aYdlDDWUFg13phmtfirK103+Svc7zr3QYYFBDiQlrpEGXLEH3iWAHvHKoleQGuY1pTyScyic1aQ+Wrs1bfe2SS4/YnXxGxvWo9UpdLTbge8VtwVBLgL4aEPUah/BOAHS6nsR/JvUIynhIUjEPxZl8ZBGLDIUzFvjWKoxSnn94++9QDLiq8M0+F05lf10qMr2rJq9fO64lphXldm5sL2jDVelceH6bQtPLIfzLXHmxp3NXd/k+PIYVqBAbWl3a3RwPX+wIDAQAB",
   "version": "2.4.0",
   "description": "在 macOS Chrome 中双指左滑前进；滑到头时再滑够一段距离，关闭当前标签页。",
   "minimum_chrome_version": "102",

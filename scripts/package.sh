@@ -34,8 +34,10 @@ with zipfile.ZipFile(path) as archive:
 
     manifest = json.loads(archive.read("manifest.json"))
 
-    if "key" in manifest:
-        failures.append("manifest contains a key field; the store rejects updates with one")
+    # A `key` is required here, not forbidden: the extension is self-hosted, and
+    # the embedded public key is what keeps its ID stable across reinstalls.
+    if "key" not in manifest:
+        failures.append("manifest has no key field, so the extension ID is not stable")
 
     listed = set()
     for script in manifest.get("content_scripts", []):
