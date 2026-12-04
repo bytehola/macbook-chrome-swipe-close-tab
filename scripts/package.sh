@@ -8,7 +8,7 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 SRC="$ROOT/src"
-OUT="$ROOT/dist/swipe-forward-to-close.zip"
+OUT="$ROOT/dist/macbook-chrome-swipe-close-tab.zip"
 
 mkdir -p "$ROOT/dist"
 printf 'Building %s\n' "$OUT"

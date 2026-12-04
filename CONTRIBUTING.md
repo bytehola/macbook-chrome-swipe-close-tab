@@ -6,7 +6,7 @@
 
 ```bash
 git clone <repo>
-cd swipe-forward-to-close
+cd macbook-chrome-swipe-close-tab
 
 node test/logic-test.mjs      # 手势逻辑
 node test/options-test.mjs    # 设置面板

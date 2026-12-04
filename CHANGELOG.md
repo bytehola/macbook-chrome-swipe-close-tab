@@ -96,4 +96,4 @@
 
 - 首个版本：无前进历史时，双指左滑关闭标签页
 
-[2.4.0]: https://github.com/bytehola/swipe-forward-to-close/releases/tag/v2.4.0
+[2.4.0]: https://github.com/bytehola/macbook-chrome-swipe-close-tab/releases/tag/v2.4.0
